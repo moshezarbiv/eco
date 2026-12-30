@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a2540"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Eco">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon-192.png"><link rel="stylesheet" href="app.css">
+<title>Eco</title><script src="vendor/react.min.js" defer></script><script src="vendor/react-dom.min.js" defer></script><script src="vendor/papaparse.min.js" defer></script><script src="boot.js" defer></script>
+</head><body>
+<div id="privacy-curtain">Eco</div>
+<section id="auth" class="auth-shell"><form id="login-form" class="auth-card"><img src="icons/apple-touch-icon.png" alt="סמל Eco"><h1>Eco</h1><p id="auth-help"></p><label for="password" id="auth-label">קוד כניסה</label><input id="password" required maxlength="40"><button id="login-button" type="submit" disabled>כניסה</button><p id="auth-error" role="alert" aria-live="polite"></p></form></section>
+<div id="sessionbar" hidden><span id="sync-message" role="status" aria-live="polite"></span><button id="logout">יציאה</button></div>
+<div id="root" hidden></div>
+<noscript>יש להפעיל JavaScript כדי להשתמש באפליקציה.</noscript>
+</body></html>

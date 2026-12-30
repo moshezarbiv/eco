@@ -1,0 +1,10 @@
+{
+  "name": "eco",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@riseup-oss/mcp": "0.10.0",
+    "@modelcontextprotocol/sdk": "1.32.1"
+  }
+}
