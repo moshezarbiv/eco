@@ -1,6 +1,6 @@
 // Keeps the empty shell for opening without internet. The encrypted data is kept by boot.js.
-const CACHE='eco-shell-1';
-const SHELL=['./','app.css','boot.js','manifest.webmanifest','vendor/react.min.js','vendor/react-dom.min.js','vendor/papaparse.min.js','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'].map(path=>new URL(path,self.registration.scope).href);
+const CACHE='eco-shell-2';
+const SHELL=['./','app.css','boot.js','moneytor.mjs','categories.mjs','manifest.webmanifest','vendor/react.min.js','vendor/react-dom.min.js','vendor/papaparse.min.js','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'].map(path=>new URL(path,self.registration.scope).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);await cache.addAll(SHELL);
  const css=await (await cache.match(SHELL[1])).text();

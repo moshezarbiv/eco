@@ -28,6 +28,7 @@ jobs:
         run: node update.mjs
         env:
           RISEUP_PAT: ${{ secrets.RISEUP_PAT }}
+          MONEYTOR_TOKEN: ${{ secrets.MONEYTOR_TOKEN }}   # once it exists, RiseUp is no longer read
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site

@@ -36,17 +36,25 @@ async function openFile(name,key,fresh){
  const body=await subtle.decrypt({name:'AES-GCM',iv:raw.slice(384,396),additionalData:text.encode(name)},once,raw.slice(396));
  return JSON.parse(await new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
 }
-const PROBLEMS={auth:'החיבור ל־RiseUp פג. צריך לחדש אותו במק.',scope:'לחיבור ל־RiseUp חסרה הרשאה.',rate_limit:'RiseUp מגביל כרגע את קצב הבקשות. ננסה שוב בעדכון הבא.',unavailable:'הנתונים לא היו זמינים בעדכון האחרון.'};
+const PROBLEMS={auth:'החיבור לנתוני הבנקים פג. צריך לחדש אותו במק.',scope:'לחיבור לנתוני הבנקים חסרה הרשאה, או שהמנוי הסתיים.',rate_limit:'יש כרגע יותר מדי בקשות לנתוני הבנקים. ננסה שוב בעדכון הבא.',unavailable:'הנתונים לא היו זמינים בעדכון האחרון.'};
 async function loadRiseup(key,base){
  // The Mac's last copy fills older months; for each part the newer version wins.
  const result={...base,sections:{...base?.sections},budgets:{...base?.budgets},syncing:false};
  let index={files:{},errors:{}};try{index=await (await download('index.json')).json();}catch{}
- await Promise.all(Object.entries(index.files||{}).map(async([name,at])=>{
+ // Which company is used, and since when, is decided on the Mac. Months that RiseUp sorted are never replaced.
+ const {provider,rules}=base||{},moneytor=provider?.name==='moneytor';
+ if(moneytor && index.files?.moneytor){
+  const [raw,{toEco}]=await Promise.all([openFile('moneytor',key),import(new URL('moneytor.mjs',document.baseURI).href)]),eco=raw&&toEco(raw,rules,provider.since);
+  if(eco)for(const group of ['sections','budgets'])for(const [id,entry] of Object.entries(eco[group]))if(Date.parse(result[group][id]?.syncedAt||0)<Date.parse(raw.at))result[group][id]=entry;
+ }
+ await Promise.all(Object.entries(index.files||{}).filter(([name])=>name!=='moneytor'&&!moneytor).map(async([name,at])=>{
   const month=name.startsWith('budget-')?name.slice(7):'',group=month?result.budgets:result.sections,id=month||name;
   if(Date.parse(group[id]?.syncedAt||0)>=Date.parse(at))return;
   const data=await openFile(name,key);if(data)group[id]={data,syncedAt:at,attemptedAt:index.at,error:null};
  }));
- for(const [name,kind] of Object.entries(index.errors||{})){const month=name.startsWith('budget-')?name.slice(7):'',entry=(month?result.budgets:result.sections)[month||name];if(entry)entry.error=PROBLEMS[kind]||PROBLEMS.unavailable;}
+ for(const [name,kind] of Object.entries(index.errors||{})){
+  if(name==='moneytor'){if(moneytor)for(const entry of Object.values(result.sections))entry.error=PROBLEMS[kind]||PROBLEMS.unavailable;continue;}if(moneytor)continue;
+ const month=name.startsWith('budget-')?name.slice(7):'',entry=(month?result.budgets:result.sections)[month||name];if(entry)entry.error=PROBLEMS[kind]||PROBLEMS.unavailable;}
  result.updated=Object.values(result.sections).concat(Object.values(result.budgets)).map(e=>e.syncedAt).filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b)).pop();
  return result;
 }
