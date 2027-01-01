@@ -676,6 +676,7 @@ main .bg-gradient-to-br.text-white .text-2xl.font-black { color:#fff; }
 .eco-budget-figure.cash { background:var(--eco-green-50);border-color:#bfe3d4; }.eco-budget-figure.cash strong { color:var(--eco-green-dark); }
 .eco-budget-figure.bad { background:var(--eco-red-50);border-color:#f3c6c6; }.eco-budget-figure.bad strong { color:var(--eco-red-dark); }
 .eco-budget-note { margin-top:10px;font-size:13px;line-height:1.55;color:var(--eco-muted); }
+.eco-sections { scroll-margin-top:84px; }.eco-budget-actions { display:flex;flex-wrap:wrap;gap:4px; }.eco-budget .eco-panel-heading { flex-wrap:wrap;gap:10px; }
 .eco-budget-income { margin-top:12px;border:1px solid var(--eco-line);border-radius:14px;padding:11px 15px;font-size:13px;color:var(--eco-muted); }
 .eco-budget-income summary { cursor:pointer;font-weight:700;color:var(--eco-green-dark); }
 .eco-budget-income ul { display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:12px 0 0;padding:0;list-style:none; }
