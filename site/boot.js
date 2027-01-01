@@ -80,6 +80,18 @@ async function start(key){
  window.PRIVATE_BOOTSTRAP=app.bootstrap;window.PWA_CSRF='';
  window.profileStore={get:name=>data[name],subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn);},set(name,value){data={...data,[name]:typeof value==='function'?value(data[name]):value};listeners.forEach(fn=>fn());$('sync-message').textContent='השינוי מוצג רק עכשיו ולא יישמר. שינויים קבועים עושים במק.';}};
  window.useSharedState=name=>[React.useSyncExternalStore(window.profileStore.subscribe,()=>window.profileStore.get(name)),React.useCallback(next=>window.profileStore.set(name,next),[name])];
+ // Made-up data: the same screens with invented names and sums. The real screen is closed first and everything it used is put back afterwards, so the code is not asked for again.
+ const SHARED=['fetch','alert','confirm','PRIVATE_BOOTSTRAP','PWA_CSRF','profileStore','useSharedState','mountPortfolio','ECO_REMOTE'],create=ReactDOM.createRoot.bind(ReactDOM),swap=$('demo-switch')||document.createElement('button'); // an older page kept on the phone may not have the button yet
+ let screen=null,real=null;
+ ReactDOM.createRoot=(...args)=>screen=create(...args);
+ window.ecoSwitch=on=>setTimeout(()=>{
+  if(on===Boolean(real))return;
+  screen.unmount();
+  if(on){real={click:HTMLAnchorElement.prototype.click,shared:Object.fromEntries(SHARED.map(name=>[name,window[name]]))};window.ECO_REMOTE=undefined;window.ECO_DEMO_ON=true;window.mountDemo();$('sync-message').textContent='נתוני דמה: כל השמות והסכומים כאן מומצאים.';}
+  else{Object.assign(window,real.shared);HTMLAnchorElement.prototype.click=real.click;real=null;window.ECO_DEMO_ON=false;window.mountPortfolio();status();}
+  document.body.classList.toggle('eco-demo-on',on);swap.textContent=on?'חזרה לנתונים שלי':'נתוני דמה';window.scrollTo(0,0);
+ });
+ swap.onclick=()=>window.ecoSwitch(!real);
  const script=document.createElement('script'),source=URL.createObjectURL(new Blob([app.code],{type:'text/javascript'}));
  await new Promise((resolve,reject)=>{script.src=source;script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});URL.revokeObjectURL(source);
  $('auth').hidden=true;$('root').hidden=false;$('sessionbar').hidden=false;status();window.mountPortfolio();opened=true;lastActivity=Date.now();
