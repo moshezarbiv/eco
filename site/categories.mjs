@@ -23,6 +23,15 @@ const OWN_MONEY = /פקדון|פיקדון|ני.?ע|העברה (?:לח\.?נוס�
 export const name = text => String(text || '').replace(/["'״׳`”“?]/g, '').toLowerCase()
   .replace(/(?<![a-zא-ת])[a-z]*\d[\p{L}\p{N}_-]*/gu, ' ').replace(/[\s,.\-*()|:]+/g, ' ').trim();
 export const money = t => (t.billingAmount || 0) - (t.incomeAmount || 0);
+// The family's own money coming back: a deposit that was withdrawn, or a transfer from one of their own names.
+// A name counts with its surname, or when two of them appear together. Banks cut the last letter of long texts. Mirrors ecoOwnMoney in eco-budget.jsx.
+const DEPOSIT = /(?:משיכת|פי?רעון|פדיון) פי?קדון/, REAL_INCOME = /שיק|צ.?ק|משכורת|קצב|מזומן/;
+export function ownName(text, family = []) {
+  text = String(text || '').replace(/[\s\d.,-]+$/, ''); const seen = family.map(full => String(full).split(/\s+/)).filter(([first]) => first.length > 2 && (text.includes(first) || (first.length > 3 && text.endsWith(first.slice(0, -1)))));
+  return seen.length > 1 || seen.some(full => full.length > 1 && text.includes(full.at(-1)));
+}
+// RiseUp lists money returned to a credit card as income. It is a refund of a purchase.
+export const refund = (t, category) => category === INCOME && t.sourceType === 'creditCard';
 const count = list => { const seen = new Map(); for (const item of list) seen.set(item, (seen.get(item) || 0) + 1); return [...seen].sort((a, b) => b[1] - a[1]); };
 
 // The category the screens show for a transaction that RiseUp already placed. Mirrors cashflowRows in connected.jsx.
@@ -52,13 +61,14 @@ export function rule(seen) {
 }
 export function learn(budgets) {
   const merchants = new Map(), groups = new Map(), add = (map, key, item) => map.set(key, [...(map.get(key) || []), item]);
-  for (const [t, category] of budgets.flatMap(rows)) { add(merchants, name(t.businessName), [Math.abs(money(t)), category]); if (category !== INCOME && t.expense) add(groups, t.expense, category); }
+  for (const [t, category] of budgets.flatMap(rows)) { if (refund(t, category)) continue; add(merchants, name(t.businessName), [Math.abs(money(t)), category]); if (category !== INCOME && t.expense) add(groups, t.expense, category); }
   return { version: 1, merchants: Object.fromEntries([...merchants].map(([key, seen]) => [key, rule(seen)])),
     groups: Object.fromEntries([...groups].map(([key, list]) => [key, count(list)[0], list.length]).filter(([, top, all]) => top[1] >= .6 * all).map(([key, top]) => [key, top[0]])) };
 }
 
 // t: businessName, billingAmount or incomeAmount; if known also expense (the company's own label), hint (an Eco category for that label) and isInstallment.
 export function classify(t, rules) {
+  if (money(t) < 0 && (DEPOSIT.test(t.businessName) || ownName(t.businessName, rules.family))) return OUT;
   const category = find(t, rules);
   // A loan that was received, or a deposit that was withdrawn, is the family's own money and not a smaller payment.
   return money(t) < 0 && [LOANS, SAVING].includes(category) ? OUT : category;
@@ -66,16 +76,17 @@ export function classify(t, rules) {
 function find(t, rules) {
   const known = rules.merchants[name(t.businessName + ' ' + (t.details || ''))] || rules.merchants[name(t.businessName)], label = String(t.expense || '');
   if (t.isInstallment) return FIXED;
-  if (known?.bySize) return Math.abs(money(t)) < known.bySize[0] ? known.bySize[1] : known.bySize[2];
-  if (known) return known.category;
-  if (OWN_MONEY.test(String(t.businessName || ''))) return OUT;
+  const sure = known?.bySize ? known.bySize[Math.abs(money(t)) < known.bySize[0] ? 1 : 2] : known?.category, coming = money(t) < 0;
+  if (sure && (coming || sure !== INCOME)) return sure;
+  if ((OWN_MONEY.test(String(t.businessName || '')) && !(coming && /ריבית/.test(t.businessName))) || (!coming && ownName(t.businessName, rules.family))) return OUT;
   const found = t.hint || rules.groups[label] || WORDS.find(([, words]) => words.test(label))?.[0] || OTHER;
-  // Money coming in from an unknown source is income, unless it belongs to a spending category (then it is a refund).
-  return money(t) < 0 && [OTHER, FIXED, OUT].includes(found) ? INCOME : found;
+  if (!coming) return found === INCOME ? OTHER : found;
+  // Money coming in from an unknown source is income, unless it returns to a credit card or belongs to a spending category (then it is a refund).
+  return t.sourceType !== 'creditCard' && [OTHER, FIXED, OUT].includes(found) ? INCOME : found;
 }
 // The same sum leaving one of the family's accounts and entering another within 3 days is not an expense.
 function ownTransfers(list) {
-  const found = new Set(), ins = list.filter(t => t.incomeAmount), day = t => Number(t.transactionDate.slice(8, 10));
+  const found = new Set(), ins = list.filter(t => t.incomeAmount && t.hint !== INCOME && !REAL_INCOME.test(t.businessName)), day = t => Number(t.transactionDate.slice(8, 10));
   for (const out of list) {
     if (!out.billingAmount || out.sourceType === 'creditCard') continue;
     const back = ins.find(t => !found.has(t.transactionId) && t.source !== out.source && Math.abs(t.incomeAmount - out.billingAmount) < .01 && t.transactionDate.slice(0, 7) === out.transactionDate.slice(0, 7) && Math.abs(day(t) - day(out)) <= 3);

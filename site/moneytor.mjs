@@ -1,6 +1,6 @@
 // Reads Moneytor (api v1, read only) and turns it into what Eco's screens already know.
 // Runs on the Mac, on GitHub (pull only) and on the phone (toEco only). Field meanings: https://moneytor.ai/help/ai-api/api-data-coverage
-import { budget, name, learn, rule, rows, money, FIXED, LOANS, OUT, INCOME } from './categories.mjs';
+import { budget, name, learn, refund, rule, rows, money, FIXED, LOANS, OUT, INCOME } from './categories.mjs';
 
 // Moneytor's codes: [the label shown, the Eco category]. Without a category, Eco decides by the merchant.
 const CODES = {
@@ -103,7 +103,7 @@ export function adapt(pairs, sorted) {
     const best = [...top.values()].sort((a, b) => b.length - a.length)[0];
     // One merchant behind this spelling: use its name. Several (a plain "transfer"): only the category is learned.
     if (best.length >= .8 * list.length) names[key] = { name: best[0].businessName, label: best[0].expense };
-    if (!rules.merchants[key]) rules.merchants[key] = rule(list);
+    const taught = list.filter(([, category, t]) => !refund(t, category)); if (!rules.merchants[key] && taught.length) rules.merchants[key] = rule(taught);
   }
   return { ...rules, names };
 }
