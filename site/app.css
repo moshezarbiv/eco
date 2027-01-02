@@ -776,8 +776,10 @@ main .bg-gradient-to-br.text-white .text-2xl.font-black { color:#fff; }
 .eco-fund dt { font-size:12px;color:var(--eco-muted); }.eco-fund dd { font-size:20px;font-weight:800;color:var(--eco-ink);font-variant-numeric:tabular-nums; }.eco-fund .on dd { color:var(--eco-green-dark); }
 @media(max-width:640px){ .eco-fund { grid-template-columns:1fr 1fr; }.eco-fund dd { font-size:17px; } }
 /* ---------- Made-up data ---------- */
-.eco-privacy .eco-dummy { margin-top:8px; }
+.eco-privacy-two { display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px; }.eco-privacy-two button { padding:0 4px;gap:6px;white-space:nowrap; }
+.eco-mobile-two { display:flex;align-items:center;gap:8px; }
+.eco-mobile-dummy { display:flex;align-items:center;gap:5px;width:auto;padding:0 10px;font-size:13px;font-weight:700; }.eco-mobile-dummy[aria-pressed="true"] { background:var(--eco-gold);color:#1d1503;border-color:var(--eco-gold); }
 .eco-privacy .eco-dummy[aria-pressed="true"] { background:var(--eco-gold);color:#1d1503;border-color:var(--eco-gold); }
 .eco-demo-on #sessionbar { background:#fbe7b5;color:#4d3505;border-bottom-color:#e9c876;font-weight:600; }
 .eco-demo-on #sessionbar #demo-switch { background:#0b1f36;color:#fff;border-color:#0b1f36; }
-@media(min-width:768px){ body:not(.eco-demo-on) #demo-switch { display:none; } }
+body:not(.eco-demo-on) #demo-switch { display:none; }
